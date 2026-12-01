@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: selected-pod, namespace: practice-scheduling}
+spec:
+  nodeSelector: {disk-class: fast}
+  containers:
+    - {name: worker, image: busybox:1.36, imagePullPolicy: IfNotPresent, command: ["sh", "-c", "while true; do sleep 30; done"]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: affinity-pod, namespace: practice-scheduling}
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions: [{key: workload-zone, operator: In, values: [local]}]
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions: [{key: disk-class, operator: In, values: [fast]}]
+  containers:
+    - {name: worker, image: busybox:1.36, imagePullPolicy: IfNotPresent, command: ["sh", "-c", "while true; do sleep 30; done"]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: tolerated-pod, namespace: practice-scheduling}
+spec:
+  nodeSelector: {workload-zone: local}
+  tolerations:
+    - {key: practice-reserved, operator: Equal, value: "true", effect: NoSchedule}
+  containers:
+    - {name: worker, image: busybox:1.36, imagePullPolicy: IfNotPresent, command: ["sh", "-c", "while true; do sleep 30; done"]}

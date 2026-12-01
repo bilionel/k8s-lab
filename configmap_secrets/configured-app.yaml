@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: configured-app
+  namespace: practice-config
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      imagePullPolicy: IfNotPresent
+      command: ["sh", "-c", "while true; do sleep 30; done"]
+      envFrom:
+        - configMapRef:
+            name: app-settings
+      volumeMounts:
+        - name: credentials
+          mountPath: /etc/app-credentials
+          readOnly: true
+  volumes:
+    - name: credentials
+      secret:
+        secretName: app-credentials

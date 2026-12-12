@@ -1,3 +1,11 @@
+kubectl create namespace practice-health
+kubectl apply -f healthy-web.yaml
+kubectl rollout status deployment/healthy-web -n practice-health --timeout=60s
+
+kubectl get pods -n practice-health -l app=healthy-web
+kubectl get pods -n practice-health -l app=healthy-web -o custom-columns='POD:.metadata.name,READY_CONDITION:.status.conditions[?(@.type=="Ready")].status,RESTARTS:.status.containerStatuses[0].restartCount'
+kubectl get endpointslices -n practice-health -l kubernetes.io/service-name=healthy-web -o jsonpath='{range .items[].endpoints[*]}{.addresses[0]} ready={.conditions.ready}{"\n"}{end}'
+
 kubectl patch deployment healthy-web -n practice-health --type='json' -p='[{"op":"replace","path":"/spec/template/spec/containers/0/readinessProbe/httpGet/path","value":"/not-ready"}]'
 kubectl rollout status deployment/healthy-web -n practice-health --timeout=20s || true
 kubectl get pods -n practice-health -l app=healthy-web
